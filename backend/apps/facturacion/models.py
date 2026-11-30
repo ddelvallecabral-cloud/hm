@@ -340,7 +340,7 @@ class Factura(AuditableModel):
         return previo is None or any(previo[c] != getattr(self, c) for c in campos)
 
     def save(self, *args, **kwargs):
-        if not self._state.adding:
+        if not self._state.adding and not getattr(self, "_en_alta", False):
             previo = type(self).objects.filter(pk=self.pk).values(
                 "estado_sifen", "total", "cliente_id", "fecha_emision", "moneda").first()
             if previo and previo["estado_sifen"] in self.ESTADOS_SIFEN_APROBADOS and any(
@@ -370,7 +370,7 @@ class ItemFactura(models.Model):
         db_table = "facturas_items"
 
     def save(self, *args, **kwargs):
-        if self.factura.aprobada_sifen:
+        if self.factura.aprobada_sifen and not getattr(self.factura, "_en_alta", False):
             raise ValidationError("Documento aprobado por SIFEN: los ítems no se pueden modificar.")
         self.cantidad, self.precio_unitario, self.descuento = (
             Decimal(str(v)) for v in (self.cantidad, self.precio_unitario, self.descuento))

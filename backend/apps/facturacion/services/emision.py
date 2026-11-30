@@ -10,12 +10,16 @@ def crear_factura(datos: dict, items: list[dict], usuario=None) -> Factura:
     if not items:
         raise ValidationError({"items": "La factura debe tener al menos un ítem."})
     factura = Factura(**datos, creado_por=usuario)
+    # Durante el alta se cargan los ítems por primera vez, aunque la factura se
+    # registre ya aprobada en SIFEN (el CRM registra facturas ya emitidas).
+    factura._en_alta = True
     factura.save()
     for it in items:
         ItemFactura(factura=factura, **it).save()
     factura.recalcular_totales()
     factura.validar_limites()
     factura.save()
+    factura._en_alta = False
     if factura.orden_compra_id:
         factura.orden_compra.actualizar_estado()
     return factura

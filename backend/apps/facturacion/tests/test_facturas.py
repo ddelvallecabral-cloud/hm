@@ -168,6 +168,25 @@ class EstadosTest(FacturaApiBase):
         self.assertEqual(f.actualizar_estado(HOY + timedelta(days=40)), "pagada")
 
 
+class FacturaAprobadaTest(FacturaApiBase):
+    def test_cargar_factura_ya_aprobada_con_cdc(self):
+        # Caso real: se registra una factura ya emitida y aprobada en SIFEN, con su CDC.
+        r = self.factura(self.pyme, condicion="credito", plazo_dias=30, cdc=cdc_valido(), estado_sifen="aprobado",
+                         tasa_interes_anual="12.60",
+                         items=[{"descripcion": "CHAPA PP BLANCO N°26 TIPO C", "cantidad": "4", "precio_unitario": "201663"}])
+        self.assertEqual(r.status_code, 201, r.content)
+        d = r.json()
+        self.assertEqual((d["estado_sifen"], d["total"], d["base_imponible"], d["iva"]),
+                         ("aprobado", "806652.00", "733320.00", "73332.00"))
+        self.assertEqual(len(d["items"]), 1)
+        # Una vez registrada, sus ítems ya no se pueden modificar.
+        from django.core.exceptions import ValidationError
+        from apps.facturacion.models import ItemFactura
+        f = Factura.objects.get(pk=d["id"])
+        with self.assertRaises(ValidationError):
+            ItemFactura(factura=f, descripcion="Otro", cantidad=1, precio_unitario=1).save()
+
+
 class FacturaPostEmisionTest(FacturaApiBase):
     def setUp(self):
         super().setUp()
