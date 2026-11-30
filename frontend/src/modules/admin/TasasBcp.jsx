@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../../api/client.js";
 import { Campo, Mensaje } from "../../components/Formulario.jsx";
+import { normalizarDecimal } from "../../format.js";
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 
@@ -20,7 +21,7 @@ export default function TasasBcp({ usuario }) {
   async function guardar(e) {
     e.preventDefault();
     try {
-      await api("/intereses/tasas-bcp/", { method: "POST", body: { ...t, tasa_maxima_anual: String(t.tasa_maxima_anual).replace(",", ".") } });
+      await api("/intereses/tasas-bcp/", { method: "POST", body: { ...t, tasa_maxima_anual: normalizarDecimal(t.tasa_maxima_anual) } });
       setMsg({ ok: `Tasa ${MESES[t.mes - 1]} ${t.anio} ${t.moneda} cargada.` }); setT((v) => ({ ...v, tasa_maxima_anual: "" })); cargar();
     } catch (err) { setMsg({ error: err.message }); }
   }
