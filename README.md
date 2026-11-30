@@ -111,6 +111,32 @@ Actualizar a una versión nueva:
 cd ~/crm-tesoreria && git pull && docker compose up -d --build
 ```
 
+### Usar el CRM desde otras computadoras y teléfonos de la oficina
+
+El CRM corre en la Mac donde se instaló; los demás equipos entran por la red Wi-Fi.
+
+1. En la Mac, averiguar su dirección en la red:
+
+```bash
+ipconfig getifaddr en0
+```
+
+   (si no muestra nada, probar `ipconfig getifaddr en1`). Ejemplo: `192.168.0.38`.
+
+2. En el otro equipo, conectado **al mismo Wi-Fi**, abrir `http://DIRECCIÓN:5173`,
+   por ejemplo `http://192.168.0.38:5173`. El enlace `http://localhost:5173` sólo
+   funciona en la propia Mac.
+
+3. Si dice "el servidor no responde": en la Mac, **Configuración del Sistema →
+   Red → Firewall → Opciones…**, desactivar "Bloquear todas las conexiones
+   entrantes" y "Activar el modo oculto", y dejar a **Docker** en "Permitir
+   conexiones entrantes".
+
+Notas: la Mac tiene que estar encendida y con Docker Desktop abierto; las redes de
+invitados suelen aislar los equipos entre sí; si se reinicia el router la dirección
+puede cambiar (se puede reservar en el router). Cada persona entra con su propio
+usuario, creado por un administrador en **Usuarios**.
+
 ### Opción A2 — Docker sin el instalador (Windows o manual)
 
 1. Descargar el proyecto y entrar a la carpeta:
