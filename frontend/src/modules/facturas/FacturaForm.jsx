@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "../../api/client.js";
 import { Campo, Mensaje } from "../../components/Formulario.jsx";
-import { hoyISO, monto, normalizarMonto } from "../../format.js";
+import { hoyISO, monto, normalizarDecimal, normalizarMonto } from "../../format.js";
 
 const ITEM = { descripcion: "", unidad: "UNI", cantidad: "1", precio_unitario: "", descuento: "0" };
 
@@ -9,7 +9,8 @@ const ITEM = { descripcion: "", unidad: "UNI", cantidad: "1", precio_unitario: "
 function previa(items, moneda, incluyeIva) {
   const dec = moneda === "USD" ? 100 : 1;
   const r = (v) => Math.round(v * dec) / dec;
-  const suma = items.reduce((t, it) => t + r((Number(it.cantidad) || 0) * (Number(normalizarMonto(it.precio_unitario, moneda)) || 0) - (Number(it.descuento) || 0)), 0);
+  const suma = items.reduce((t, it) => t + r((Number(normalizarDecimal(it.cantidad)) || 0) * (Number(normalizarMonto(it.precio_unitario, moneda)) || 0)
+    - (Number(normalizarMonto(it.descuento, moneda)) || 0)), 0);
   if (incluyeIva) { const base = r(suma * 100 / 110); return { base, iva: r(base * 0.1), total: suma }; }
   const iva = r(suma * 0.1);
   return { base: suma, iva, total: suma + iva };
@@ -65,10 +66,15 @@ export default function FacturaForm({ onCreada, onCancelar }) {
     const cuerpo = {
       ...f, cliente: cliente.id, orden_compra: f.orden_compra || null,
       plazo_dias: f.condicion === "credito" ? Number(f.plazo_dias) : 0,
-      tipo_cambio: f.moneda === "USD" ? normalizarMonto(f.tipo_cambio, "PYG") : null,
+      tipo_cambio: f.moneda === "USD" ? normalizarDecimal(f.tipo_cambio) : null,
+      tasa_interes_anual: normalizarDecimal(f.tasa_interes_anual) || "0",
+      porcentaje_retencion_iva: normalizarDecimal(f.porcentaje_retencion_iva) || "0",
       numero: f.numero.padStart(7, "0"),
       estado_sifen: f.cdc ? f.estado_sifen : "borrador",
-      items: items.filter((it) => it.descripcion).map((it) => ({ ...it, precio_unitario: normalizarMonto(it.precio_unitario, f.moneda) })),
+      items: items.filter((it) => it.descripcion).map((it) => ({
+        ...it, cantidad: normalizarDecimal(it.cantidad), precio_unitario: normalizarMonto(it.precio_unitario, f.moneda),
+        descuento: normalizarMonto(it.descuento, f.moneda) || "0",
+      })),
     };
     try { onCreada(await api("/facturacion/facturas/", { method: "POST", body: cuerpo })); }
     catch (err) { setError(err.message); }
@@ -116,7 +122,7 @@ export default function FacturaForm({ onCreada, onCancelar }) {
             </div>
           </Campo>
         )}
-        <Campo id="f-tasa" label="Tasa de interés pactada (% anual)" ayuda="0 = sin interés pactado"><input id="f-tasa" inputMode="decimal" value={f.tasa_interes_anual} onChange={campo("tasa_interes_anual")} /></Campo>
+        <Campo id="f-tasa" label="Tasa de interés pactada (% anual)" ayuda="Ej.: 12,60 · 0 = sin interés pactado"><input id="f-tasa" inputMode="decimal" value={f.tasa_interes_anual} onChange={campo("tasa_interes_anual")} /></Campo>
         {cliente && cliente.tipo !== "particular" && <Campo id="f-ret" label="Retención de IVA (%)"><input id="f-ret" inputMode="decimal" value={f.porcentaje_retencion_iva} onChange={campo("porcentaje_retencion_iva")} /></Campo>}
         <Campo id="f-cdc" label="CDC (opcional)" ayuda="44 dígitos del documento electrónico"><input id="f-cdc" inputMode="numeric" maxLength={44} value={f.cdc} onChange={campo("cdc")} /></Campo>
         {f.cdc && <Campo id="f-sif" label="Estado SIFEN"><select id="f-sif" value={f.estado_sifen} onChange={campo("estado_sifen")}>

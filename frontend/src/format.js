@@ -33,10 +33,20 @@ export const ESTADOS = {
   anulada: { texto: "Anulada", tono: "neutro" },
 };
 
-// Acepta "4.000.000" o "4000000" en guaraníes y "1.234,56" o "1234.56" en dólares; devuelve "4000000" / "1234.56".
-export function normalizarMonto(texto, moneda) {
-  let t = String(texto || "").replace(/\s|Gs\.?|US\$/gi, "");
-  if (moneda === "PYG") return t.replace(/[.,]/g, "");
-  if (t.includes(",")) t = t.replace(/\./g, "").replace(",", ".");
+// Normaliza números escritos como en Paraguay a formato con punto decimal ("1234.56"):
+//   - con coma: la coma es el decimal y los puntos son miles   → "12,60" → "12.60", "1.234,5" → "1234.5"
+//   - sólo puntos: varios puntos, o uno seguido de exactamente 3 dígitos, son miles → "7.650" → "7650"
+//     (de lo contrario el punto es decimal: "12.60" → "12.60")
+export function normalizarDecimal(texto) {
+  const t = String(texto ?? "").replace(/\s|Gs\.?|US\$|%/gi, "");
+  if (t.includes(",")) return t.replace(/\./g, "").replace(",", ".");
+  const partes = t.split(".");
+  if (partes.length > 2 || (partes.length === 2 && partes[1].length === 3)) return t.replace(/\./g, "");
   return t;
+}
+
+// Montos: guaraníes sin decimales ("4.000.000" → "4000000"); dólares con la regla de normalizarDecimal.
+export function normalizarMonto(texto, moneda) {
+  if (moneda === "PYG") return String(texto ?? "").replace(/\s|Gs\.?/gi, "").replace(/[.,]/g, "");
+  return normalizarDecimal(texto);
 }
